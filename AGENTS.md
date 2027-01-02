@@ -5,7 +5,7 @@
 - 常用命令（Windows 使用 `gradlew.bat`，JDK 17+）：
   - `./gradlew :app:testDebugUnitTest`
   - `./gradlew :app:assembleDebug`
-  - `./gradlew :app:assembleRelease -PAPI_BASE_URL=https://<域名>/api/v1`（release 必须为 https）
+  - `./gradlew :app:assembleRelease -PAPI_BASE_URL_RELEASE=https://<域名>/api/v1`（release 必须为 https；`API_BASE_URL` 为 http 时仅作用于 debug）
 - `local.properties`、keystore、签名口令不提交到仓库。
 - 业务日期时间一律按 Asia/Shanghai 处理（见 `domain/TimeUtils.kt`）；提醒只由本地闹钟与通知实现。
 - 离线只读缓存，不实现离线写入；写操作失败时展示中文提示。

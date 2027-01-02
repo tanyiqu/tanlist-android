@@ -9,8 +9,24 @@ plugins {
 }
 
 val injectedApiBaseUrl: String? = providers.gradleProperty("API_BASE_URL").orNull?.trim()?.takeIf { it.isNotEmpty() }
-val debugApiBaseUrl = injectedApiBaseUrl ?: "http://10.0.2.2:8000/api/v1"
-val releaseApiBaseUrl = injectedApiBaseUrl ?: "https://your-domain.example/api/v1"
+val injectedReleaseApiBaseUrl: String? = providers.gradleProperty("API_BASE_URL_RELEASE").orNull?.trim()?.takeIf { it.isNotEmpty() }
+
+fun requireHttpScheme(url: String, propName: String, requireHttps: Boolean): String {
+    val valid = if (requireHttps) url.startsWith("https://") else url.startsWith("http://") || url.startsWith("https://")
+    if (!valid) {
+        val expected = if (requireHttps) "https://" else "http:// 或 https://"
+        throw GradleException("$propName 必须以 $expected 开头，当前值：$url")
+    }
+    return url
+}
+
+// debug 允许 http（模拟器 / 局域网联调），也允许 https
+val debugApiBaseUrl = injectedApiBaseUrl?.let { requireHttpScheme(it, "API_BASE_URL", requireHttps = false) }
+    ?: "http://10.0.2.2:8000/api/v1"
+// release 只接受 https：可用 API_BASE_URL_RELEASE 单独指定；API_BASE_URL 为 https 时沿用；否则回退到占位域名
+val releaseApiBaseUrl = injectedReleaseApiBaseUrl?.let { requireHttpScheme(it, "API_BASE_URL_RELEASE", requireHttps = true) }
+    ?: injectedApiBaseUrl?.takeIf { it.startsWith("https://") }
+    ?: "https://your-domain.example/api/v1"
 
 android {
     namespace = "com.tanyiqu.tanlist"
@@ -36,9 +52,6 @@ android {
             buildConfigField("String", "API_BASE_URL", "\"$debugApiBaseUrl\"")
         }
         release {
-            if (injectedApiBaseUrl != null && !injectedApiBaseUrl.startsWith("https://")) {
-                throw GradleException("release 构建的 API_BASE_URL 必须使用 https://")
-            }
             isMinifyEnabled = false
             buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrl\"")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
